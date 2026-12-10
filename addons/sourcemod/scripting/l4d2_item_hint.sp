@@ -1377,6 +1377,35 @@ void CreateSpotMarker(int client, bool bIsAimPlayer)
 	TE_SetupBeamRingPoint(vBeamPos, 75.0, 100.0, g_iFieldModelIndex, 0, 0, 0, fieldDuration, 2.0, 0.0, color, 0, 0);
 	TE_Send(targets, targetCount);
 
+	// Spawn dynamic prop entity
+	int glowEntity = CreateEntityByName("prop_dynamic_override");
+	if (CheckIfEntitySafe(glowEntity))
+	{
+		// Set new fake model
+		DispatchKeyValue(glowEntity, "model", "models/infected/witch.mdl");
+		DispatchKeyValue(glowEntity, "targetname", "harry_marked_item");
+		DispatchSpawn(glowEntity);
+		TeleportEntity(glowEntity, vBeamPos, NULL_VECTOR, NULL_VECTOR);
+		// Set outline glow color
+		SetEntProp(glowEntity, Prop_Send, "m_CollisionGroup", 0);
+		SetEntProp(glowEntity, Prop_Send, "m_nSolidType", 0);
+		SetEntProp(glowEntity, Prop_Send, "m_nGlowRange", 0);
+		SetEntProp(glowEntity, Prop_Send, "m_iGlowType", 3);
+		SetEntProp(glowEntity, Prop_Send, "m_glowColorOverride", GetColor(g_sSpotMarkCvarColor));
+		SetEntPropFloat(glowEntity, Prop_Send, "m_flModelScale", 3.0);
+		AcceptEntityInput(glowEntity, "StartGlowing");
+
+		static char szBuffer[36];
+		FormatEx(szBuffer, sizeof(szBuffer), "OnUser1 !self:Kill::%f:-1", g_fSpotMarkGlowTimer);
+		SetVariantString(szBuffer);
+		AcceptEntityInput(glowEntity, "AddOutput");
+		AcceptEntityInput(glowEntity, "FireUser1");
+	}
+	
+	// Set model invisible
+	SetEntityRenderMode(glowEntity, RENDER_TRANSCOLOR);
+	SetEntityRenderColor(glowEntity, 0, 0, 0, 0);
+
 	float vSpritePos[3];
 	vSpritePos = vEndPos;
 	vSpritePos[2] += 50.0;
